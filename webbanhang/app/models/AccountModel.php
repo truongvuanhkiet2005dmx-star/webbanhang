@@ -1,0 +1,82 @@
+<?php
+class AccountModel
+{
+    private $conn;
+    private $table_name = "users";
+
+    public function __construct()
+    {
+        require_once ROOT_PATH . 'app/config/database.php';
+        $database = new Database();
+        $this->conn = $database->getConnection();
+    }
+
+    /**
+     * Lấy cấu hình SMTP an toàn
+     */
+    public function getSystemConfigs() {
+        $configs = [];
+        try {
+            $query = "SELECT config_key, config_value FROM system_configs";
+            $stmt = $this->conn->prepare($query);
+            $stmt->execute();
+            
+            while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+                $configs[$row['config_key']] = $row['config_value'];
+            }
+        } catch (Exception $e) {
+            // Nếu lỗi bảng hoặc lỗi DB thì trả về mảng rỗng để Controller tự xử lý phòng hờ
+            return [];
+        }
+        return $configs;
+    }
+
+    public function getAccountByUsername($username)
+    {
+        $query = "SELECT * FROM " . $this->table_name . " WHERE username = :username";
+        $stmt = $this->conn->prepare($query);
+        $stmt->bindParam(':username', $username, PDO::PARAM_STR);
+        $stmt->execute();
+        return $stmt->fetch(PDO::FETCH_OBJ);
+    }
+
+    public function getAccountByEmail($email) {
+        $query = "SELECT * FROM " . $this->table_name . " WHERE email = :email";
+        $stmt = $this->conn->prepare($query);
+        $stmt->bindParam(':email', $email, PDO::PARAM_STR);
+        $stmt->execute();
+        return $stmt->fetch(PDO::FETCH_OBJ);
+    }
+
+    public function updatePasswordWithoutToken($email, $newPassword) {
+        $query = "UPDATE " . $this->table_name . " SET password = :password WHERE email = :email";
+        $hashed_password = password_hash($newPassword, PASSWORD_BCRYPT);
+        $stmt = $this->conn->prepare($query);
+        $stmt->bindParam(':password', $hashed_password, PDO::PARAM_STR);
+        $stmt->bindParam(':email', $email, PDO::PARAM_STR);
+        return $stmt->execute();
+    }
+
+    public function save($username, $email, $password, $role = "user")
+    {
+        $query = "INSERT INTO " . $this->table_name . " (username, email, password, role) VALUES (:username, :email, :password, :role)";
+        $stmt = $this->conn->prepare($query);
+        $hashed_password = password_hash($password, PASSWORD_BCRYPT);
+        $stmt->bindParam(':username', $username, PDO::PARAM_STR);
+        $stmt->bindParam(':email', $email, PDO::PARAM_STR);
+        $stmt->bindParam(':password', $hashed_password, PDO::PARAM_STR);
+        $stmt->bindParam(':role', $role, PDO::PARAM_STR);
+        return $stmt->execute();
+    }
+    public function updateProfileInfo($email, $fullname, $phone, $address) {
+        $query = "UPDATE users SET fullname = :fullname, phone = :phone, address = :address WHERE email = :email";
+        $stmt = $this->conn->prepare($query);
+        
+        $stmt->bindParam(':fullname', $fullname);
+        $stmt->bindParam(':phone', $phone);
+        $stmt->bindParam(':address', $address);
+        $stmt->bindParam(':email', $email);
+        
+        return $stmt->execute();
+    }
+}
