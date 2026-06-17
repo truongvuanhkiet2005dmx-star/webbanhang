@@ -12,6 +12,11 @@ class DefaultController
 
     public function __construct()
     {
+        // Khởi động session an toàn để Navbar/Header nhận diện trạng thái tài khoản
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+        
         $this->db = (new Database())->getConnection();
         $this->productModel = new ProductModel($this->db);
         $this->categoryModel = new CategoryModel($this->db);

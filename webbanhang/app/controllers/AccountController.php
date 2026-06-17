@@ -1,31 +1,53 @@
 <?php
-require_once('app/config/database.php');
-require_once('app/models/AccountModel.php');
+// Tự động định vị đường dẫn tuyệt đối dựa trên vị trí tệp tin thực tế
+$baseDir = dirname(__DIR__, 2) . '/';
+
+if (file_exists($baseDir . 'app/config/Database.php')) {
+    require_once $baseDir . 'app/config/Database.php';
+}
+
+if (file_exists($baseDir . 'app/models/AccountModel.php')) {
+    require_once $baseDir . 'app/models/AccountModel.php';
+}
 
 // Khai báo không gian tên sử dụng thư viện PHPMailer
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
-// Nạp thư viện bằng đường dẫn tuyệt đối ROOT_PATH an toàn 100%
-require_once ROOT_PATH . 'app/helpers/PHPMailer/Exception.php';
-require_once ROOT_PATH . 'app/helpers/PHPMailer/PHPMailer.php';
-require_once ROOT_PATH . 'app/helpers/PHPMailer/SMTP.php';
+// Nạp thư viện bằng đường dẫn tuyệt đối an toàn tuyệt đối
+if (file_exists($baseDir . 'app/helpers/PHPMailer/Exception.php')) require_once $baseDir . 'app/helpers/PHPMailer/Exception.php';
+if (file_exists($baseDir . 'app/helpers/PHPMailer/PHPMailer.php')) require_once $baseDir . 'app/helpers/PHPMailer/PHPMailer.php';
+if (file_exists($baseDir . 'app/helpers/PHPMailer/SMTP.php')) require_once $baseDir . 'app/helpers/PHPMailer/SMTP.php';
 
 class AccountController {
     private $accountModel;
     private $db;
 
     public function __construct() {
-        $this->db = (new Database())->getConnection();
+        // Gọi Class Database hệ thống để kết nối tự động qua cổng 3306 chuẩn
+        $database = new Database();
+        $this->db = $database->getConnection();
         $this->accountModel = new AccountModel($this->db);
     }
 
+    // ĐÃ SỬA: Ép đường dẫn tuyệt đối động dựa trên cấu trúc __DIR__
     public function register(){
-        include_once 'app/views/account/register.php';
+        $viewPath = dirname(__DIR__, 2) . '/app/views/account/register.php';
+        if (file_exists($viewPath)) {
+            include_once $viewPath;
+        } else {
+            die("Lỗi hệ thống: Không tìm thấy file view Đăng ký tại: " . $viewPath);
+        }
     }
 
+    // ĐÃ SỬA: Ép đường dẫn tuyệt đối động dựa trên cấu trúc __DIR__
     public function login() {
-        include_once 'app/views/account/login.php';
+        $viewPath = dirname(__DIR__, 2) . '/app/views/account/login.php';
+        if (file_exists($viewPath)) {
+            include_once $viewPath;
+        } else {
+            die("Lỗi hệ thống: Không tìm thấy file view Đăng nhập tại: " . $viewPath);
+        }
     }
 
     public function save(){
@@ -44,7 +66,8 @@ class AccountController {
             if($account) $errors['account'] = "Tài khoản này đã có người sử dụng!";
             
             if(count($errors) > 0){
-                include_once 'app/views/account/register.php';
+                $viewPath = dirname(__DIR__, 2) . '/app/views/account/register.php';
+                include_once $viewPath;
             } else {
                 $result = $this->accountModel->save($username, $email, $password);
                 if($result){
@@ -62,6 +85,9 @@ class AccountController {
         exit;
     }
 
+    // =========================================================================
+    // XỬ LÝ ĐĂNG NHẬP VÀ PHÂN PHỐI LUỒNG TRANG CHUẨN ĐỒ ÁN MVC
+    // =========================================================================
     public function checkLogin(){
          if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $username = trim($_POST['username'] ?? '');
@@ -69,22 +95,53 @@ class AccountController {
             $errors = [];
 
             $account = $this->accountModel->getAccountByUsername($username);
+            
+            // Kiểm tra tài khoản tồn tại và xác thực mật khẩu băm bảo mật
             if ($account && password_verify($password, $account->password)) {
                 if (session_status() === PHP_SESSION_NONE) session_start();
-                $_SESSION['user'] = ['id' => $account->id, 'username' => $account->username, 'email' => $account->email, 'role' => $account->role ?? 'user'];
+                
+                // Ép kiểu dữ liệu cột role về dạng số nguyên (0: Khách hàng, 1: Admin)
+                $userRole = isset($account->role) ? (int)$account->role : 0;
+
+                // Đồng bộ và gán thông tin tài khoản vào Session hệ thống
+                $_SESSION['user'] = [
+                    'id' => $account->id, 
+                    'username' => $account->username, 
+                    'email' => $account->email, 
+                    'role' => $userRole
+                ];
                 $_SESSION['username'] = $account->username;
-                $_SESSION['role'] = $account->role ?? 'user'; 
-                header('Location: /webbanhang/index.php?url=product');
+                $_SESSION['role'] = $userRole; 
+
+                // Kiểm tra vai trò quyền hạn để điều hướng luồng trang thích hợp
+                if ($userRole === 1) {
+                    header('Location: /webbanhang/index.php?url=admin/dashboard');
+                } else {
+                    header('Location: /webbanhang/index.php?url=product');
+                }
                 exit;
             } else {
                 $errors['login'] = "Tài khoản hoặc mật khẩu không chính xác.";
-                include_once 'app/views/account/login.php';
+                
+                // 🔥 ĐÃ SỬA TRIỆT ĐỂ DÒNG 47: Ép luồng bốc bằng đường dẫn vật lý tuyệt đối chống sập khi sai pass
+                $viewPath = dirname(__DIR__, 2) . '/app/views/account/login.php';
+                if (file_exists($viewPath)) {
+                    include_once $viewPath;
+                } else {
+                    die("Lỗi hệ thống dòng 47: Không tìm thấy file view Đăng nhập tại: " . $viewPath);
+                }
             }
         }
     }
 
+    // ĐÃ SỬA: Ép đường dẫn tuyệt đối cho view Quên mật khẩu
     public function forgotpassword() {
-        include_once 'app/views/account/forgot_password.php';
+        $viewPath = dirname(__DIR__, 2) . '/app/views/account/forgot_password.php';
+        if (file_exists($viewPath)) {
+            include_once $viewPath;
+        } else {
+            include_once 'app/views/account/forgot_password.php';
+        }
     }
 
     public function sendresetlink() {
@@ -94,7 +151,8 @@ class AccountController {
 
             if (!$user) {
                 $error = "Email này không tồn tại trên hệ thống!";
-                include_once 'app/views/account/forgot_password.php';
+                $viewPath = dirname(__DIR__, 2) . '/app/views/account/forgot_password.php';
+                include_once $viewPath;
                 return;
             }
 
@@ -140,13 +198,12 @@ class AccountController {
             } catch (Exception $e) {
                 $error = "Không thể gửi email. Lỗi: {$mail->ErrorInfo}";
             }
-            include_once 'app/views/account/forgot_password.php';
+            $viewPath = dirname(__DIR__, 2) . '/app/views/account/forgot_password.php';
+            include_once $viewPath;
         }
     }
 
-    // =========================================================================
-    // VẦN 1: LUỒNG QUÊN MẬT KHẨU (Nhấn link từ Email - Cần Token)
-    // =========================================================================
+    // ĐÃ SỬA: Ép đường dẫn tuyệt đối cho view Khởi tạo mật khẩu mới
     public function resetpassword() {
         if (session_status() === PHP_SESSION_NONE) session_start();
         
@@ -177,13 +234,15 @@ class AccountController {
             }
         }
         
-        $is_direct_change = false; // Báo cho view biết đây là luồng email
-        include_once 'app/views/account/reset_password.php';
+        $is_direct_change = false; 
+        $viewPath = dirname(__DIR__, 2) . '/app/views/account/reset_password.php';
+        if (file_exists($viewPath)) {
+            include_once $viewPath;
+        } else {
+            include_once 'app/views/account/reset_password.php';
+        }
     }
 
-    // =========================================================================
-    // VẦN 2: LUỒNG ĐỔI MẬT KHẨU TỪ PROFILE (Đang đăng nhập - KHÔNG cần Token)
-    // =========================================================================
     public function changepassword() {
         if (session_status() === PHP_SESSION_NONE) session_start();
         
@@ -210,13 +269,16 @@ class AccountController {
             }
         }
 
-        $is_direct_change = true; // Báo cho view biết đây là luồng Profile trực tiếp
-        include_once 'app/views/account/reset_password.php';
+        $is_direct_change = true; 
+        $viewPath = dirname(__DIR__, 2) . '/app/views/account/reset_password.php';
+        if (file_exists($viewPath)) {
+            include_once $viewPath;
+        } else {
+            include_once 'app/views/account/reset_password.php';
+        }
     }
 
-    // =========================================================================
-    // CÁC HÀM XỬ LÝ PROFILE CÁ NHÂN TỰ NHẬP DỮ LIỆU
-    // =========================================================================
+    // ĐÃ SỬA: Ép đường dẫn tuyệt đối cho view Profile cá nhân
     public function profile() {
         if (session_status() === PHP_SESSION_NONE) session_start();
         
@@ -228,7 +290,12 @@ class AccountController {
         $email = $_SESSION['user']['email'];
         $user = $this->accountModel->getAccountByEmail($email);
 
-        include_once 'app/views/account/profile.php';
+        $viewPath = dirname(__DIR__, 2) . '/app/views/account/profile.php';
+        if (file_exists($viewPath)) {
+            include_once $viewPath;
+        } else {
+            include_once 'app/views/account/profile.php';
+        }
     }
 
     public function updateprofile() {
@@ -251,3 +318,4 @@ class AccountController {
         }
     }
 }
+?>

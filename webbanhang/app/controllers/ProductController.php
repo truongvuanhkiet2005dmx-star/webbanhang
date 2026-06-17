@@ -1,11 +1,14 @@
 <?php
 
-// Require SessionHelper và các file cấu hình, model cần thiết
-require_once('app/config/database.php');
-require_once('app/models/ProductModel.php');
-require_once('app/models/CategoryModel.php');
+if (file_exists('app/controllers/BaseAdminController.php')) require_once('app/controllers/BaseAdminController.php');
+require_once 'app/config/database.php';
+require_once 'app/models/ProductModel.php';
+require_once 'app/models/CategoryModel.php';
+// Bổ sung require hai model bình luận và đánh giá để sử dụng trong hàm show
+require_once 'app/models/CommentModel.php';
+require_once 'app/models/ReviewModel.php';
 
-class ProductController
+class ProductController extends BaseAdminController
 {
     private $productModel;
     private $db;
@@ -14,165 +17,89 @@ class ProductController
     {
         $this->db = (new Database())->getConnection();
         $this->productModel = new ProductModel($this->db);
+
+        // 🛠️ AUTO-MIGRATION: Tự động cập nhật cơ sở dữ liệu nếu thiếu trường
+        $this->autoMigrateDatabase();
     }
 
+    /**
+     * Tự động vá CSDL nếu bảng orders thiếu các cột ràng buộc khóa ngoại
+     */
+    private function autoMigrateDatabase()
+    {
+        try {
+            $columnsNeeded = [
+                'account_id' => "INT NULL",
+                'total_amount' => "DECIMAL(10,2) DEFAULT 0",
+                'shipping_address' => "TEXT NULL",
+                'payment_method' => "VARCHAR(50) DEFAULT 'COD'",
+                'status' => "VARCHAR(50) DEFAULT 'Pending'"
+            ];
+
+            foreach ($columnsNeeded as $col => $definition) {
+                $stmt = $this->db->prepare("SHOW COLUMNS FROM orders LIKE :col");
+                $stmt->execute([':col' => $col]);
+                
+                if ($stmt->rowCount() == 0) {
+                    $this->db->exec("ALTER TABLE orders ADD COLUMN `$col` $definition");
+                }
+            }
+        } catch (Exception $e) {
+            // Tránh gián đoạn luồng tải dữ liệu ban đầu
+        }
+    }
+
+    // =========================================================================
+    // 🌍 PHÂN HỆ CLIENT: KHÁCH HÀNG (MỞ RỘNG TRUY CẬP)
+    // =========================================================================
+
+    /**
+     * 🌍 Hàm hiển thị danh sách sản phẩm trang chủ của khách hàng (Client)
+     * URL: index.php?url=product hoặc index.php?url=product/index
+     */
     public function index()
     {
+        // Lấy danh sách sản phẩm đề phòng trường hợp SSR Fallback (đọc trực tiếp bằng PHP khi JS chưa tải xong)
         $products = $this->productModel->getProducts();
         include 'app/views/product/list.php';
     }
 
     /**
-     * SỬA LỖI ĐỊNH TUYẾN 404: 
-     * Hàm list() sẽ ánh xạ trực tiếp và xử lý yêu cầu khi người dùng 
-     * truy cập đường dẫn /webbanhang/index.php?url=product/list
+     * 🌍 Hàm list sản phẩm của khách hàng (Client)
+     * URL: index.php?url=product/list
      */
     public function list()
     {
         $this->index();
     }
 
+    /**
+     * 🌍 Hàm xem chi tiết sản phẩm và các bình luận, đánh giá sao liên quan
+     */
     public function show($id)
     {
         $product = $this->productModel->getProductById($id);
         if ($product) {
+            // Khởi tạo các Model bổ trợ để bốc dữ liệu tương ứng của sản phẩm này
+            $commentModel = new CommentModel($this->db);
+            $reviewModel = new ReviewModel($this->db);
+
+            // 1. Lấy toàn bộ danh sách bình luận thảo luận sản phẩm
+            $comments = $commentModel->getCommentsByProductId($id);
+
+            // 2. Lấy toàn bộ danh sách đánh giá sao từ khách mua hàng cũ
+            $reviews = $reviewModel->getReviewsByProductId($id);
+
+            // 3. Tính toán điểm đánh giá trung bình cộng và tổng lượt đánh giá
+            $ratingInfo = $reviewModel->getAverageRating($id);
+            $avgRating = isset($ratingInfo['rating']) ? $ratingInfo['rating'] : 0;
+            $totalReviews = isset($ratingInfo['count']) ? $ratingInfo['count'] : 0;
+
+            // Nạp giao diện hiển thị chi tiết sản phẩm
             include 'app/views/product/show.php';
         } else {
-            echo "Không thấy sản phẩm.";
+            echo "Không tìm thấy sản phẩm yêu cầu.";
         }
-    }
-
-    public function add()
-    {
-        $categories = (new CategoryModel($this->db))->getCategories();
-        include_once 'app/views/product/add.php';
-    }
-
-    public function save()
-    {
-        if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-            $name = $_POST['name'] ?? '';
-            $description = $_POST['description'] ?? '';
-            $price = $_POST['price'] ?? '';
-            $category_id = $_POST['category_id'] ?? null;
-
-            if (isset($_FILES['image']) && $_FILES['image']['error'] == 0) {
-                $image = $this->uploadImage($_FILES['image']);
-            } else {
-                $image = "";
-            }
-
-            $result = $this->productModel->addProduct($name, $description, $price, $category_id, $image);
-            
-            if (is_array($result)) {
-                $errors = $result;
-                $categories = (new CategoryModel($this->db))->getCategories();
-                include 'app/views/product/add.php';
-            } else if ($result === true) {
-                // ĐÃ BỔ SUNG: Bắn thông báo chúc mừng ra màn hình bento
-                if (class_exists('SessionHelper')) {
-                    SessionHelper::setFlash('success', 'Thêm sản phẩm công nghệ mới thành công!');
-                }
-                header('Location: /webbanhang/index.php?url=product');
-                exit();
-            } else {
-                echo "Đã xảy ra lỗi khi thêm sản phẩm.";
-            }
-        }
-    }
-
-    public function edit($id)
-    {
-        $product = $this->productModel->getProductById($id);
-        $categories = (new CategoryModel($this->db))->getCategories();
-        if ($product) {
-            include 'app/views/product/edit.php';
-        } else {
-            echo "Không thấy sản phẩm.";
-        }
-    }
-
-    // 🏆 XỬ LÝ CẬP NHẬT THÔNG TIN: ĐÃ FIX LỖI NHẬN DIỆN MẢNG ĐỂ LƯU DATA SUCCESS
-    public function update()
-    {
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $id = intval($_POST['id'] ?? 0);
-            $name = $_POST['name'] ?? '';
-            $description = $_POST['description'] ?? '';
-            $price = $_POST['price'] ?? '';
-            $category_id = $_POST['category_id'] ?? null;
-
-            if (isset($_FILES['image']) && $_FILES['image']['error'] == 0) {
-                $image = $this->uploadImage($_FILES['image']);
-            } else {
-                $image = $_POST['existing_image'] ?? '';
-            }
-
-            // Gọi hàm xử lý từ ProductModel
-            $edit = $this->productModel->updateProduct($id, $name, $description, $price, $category_id, $image);
-            
-            if (is_array($edit)) {
-                // Nếu dính mảng lỗi validation: Trả ngược lỗi ra form Sửa và giữ nguyên trang
-                $errors = $edit; 
-                $product = $this->productModel->getProductById($id); 
-                $categories = (new CategoryModel($this->db))->getCategories(); 
-                include 'app/views/product/edit.php';
-                exit();
-            } else if ($edit === true) {
-                // ĐÃ SỬA: Lưu thành công -> Thiết lập Flash Message và quay về bento grid
-                if (class_exists('SessionHelper')) {
-                    SessionHelper::setFlash('success', 'Cập nhật thông tin sản phẩm thành công!');
-                }
-                header('Location: /webbanhang/index.php?url=product');
-                exit();
-            } else {
-                echo "Đã xảy ra lỗi khi lưu sản phẩm.";
-            }
-        }
-    }
-
-    public function delete($id)
-    {
-        if ($this->productModel->deleteProduct($id)) {
-            if (class_exists('SessionHelper')) {
-                SessionHelper::setFlash('success', 'Xóa cấu trúc sản phẩm thành công!');
-            }
-            header('Location: /webbanhang/index.php?url=product');
-            exit();
-        } else {
-            echo "Đã xảy ra lỗi khi xóa sản phẩm.";
-        }
-    }
-
-    private function uploadImage($file)
-    {
-        $target_dir = "uploads/";
-
-        if (!is_dir($target_dir)) {
-            mkdir($target_dir, 0777, true);
-        }
-
-        $target_file = $target_dir . basename($file["name"]);
-        $imageFileType = strtolower(pathinfo($target_file, PATHINFO_EXTENSION));
-
-        $check = getimagesize($file["tmp_name"]);
-        if ($check === false) {
-            throw new Exception("File không phải là hình ảnh.");
-        }
-
-        if ($file["size"] > 10 * 1024 * 1024) {
-            throw new Exception("Hình ảnh có kích thước quá lớn.");
-        }
-
-        if ($imageFileType != "jpg" && $imageFileType != "png" && $imageFileType != "jpeg" && $imageFileType != "gif") {
-            throw new Exception("Chỉ cho phép các định dạng JPG, JPEG, PNG và GIF.");
-        }
-
-        if (!move_uploaded_file($file["tmp_name"], $target_file)) {
-            throw new Exception("Có lỗi xảy ra khi tải lên hình ảnh.");
-        }
-
-        return $target_file;
     }
 
     public function addToCart($id)
@@ -216,28 +143,58 @@ class ProductController
 
     public function checkout()
     {
+        $user = null;
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+        
+        if (isset($_SESSION['user'])) {
+            $userId = $_SESSION['user']['id'];
+            $query = "SELECT * FROM accounts WHERE id = :id LIMIT 1";
+            $stmt = $this->db->prepare($query);
+            $stmt->bindParam(':id', $userId, PDO::PARAM_INT);
+            $stmt->execute();
+            $user = $stmt->fetch(PDO::FETCH_OBJ);
+        }
+        
         include 'app/views/product/checkout.php';
     }
 
     public function processCheckout()
     {
         if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-            $name = $_POST['name'];
-            $phone = $_POST['phone'];
-            $address = $_POST['address'];
+            $name = $_POST['name'] ?? '';
+            $phone = $_POST['phone'] ?? '';
+            $address = $_POST['address'] ?? '';
 
             if (!isset($_SESSION['cart']) || empty($_SESSION['cart'])) {
                 echo "Giỏ hàng trống.";
                 return;
             }
 
+            $total = 0;
+            foreach ($_SESSION['cart'] as $item) {
+                $total += $item['price'] * $item['quantity'];
+            }
+
+            if (isset($_SESSION['applied_voucher'])) {
+                $discountPercent = $_SESSION['applied_voucher']['discount'];
+                $discount = ($total * $discountPercent) / 100;
+                $total = $total - $discount;
+            }
+
+            $userId = isset($_SESSION['user']['id']) ? $_SESSION['user']['id'] : null;
+            $paymentMethod = 'COD';
+
             $this->db->beginTransaction();
             try {
-                $query = "INSERT INTO orders (name, phone, address) VALUES (:name, :phone, :address)";
+                $query = "INSERT INTO orders (account_id, total_amount, shipping_address, payment_method, status) 
+                          VALUES (:account_id, :total_amount, :shipping_address, :payment_method, 'Pending')";
                 $stmt = $this->db->prepare($query);
-                $stmt->bindParam(':name', $name);
-                $stmt->bindParam(':phone', $phone);
-                $stmt->bindParam(':address', $address);
+                $stmt->bindParam(':account_id', $userId, PDO::PARAM_INT);
+                $stmt->bindParam(':total_amount', $total);
+                $stmt->bindParam(':shipping_address', $address);
+                $stmt->bindParam(':payment_method', $paymentMethod);
                 $stmt->execute();
                 $order_id = $this->db->lastInsertId();
 
@@ -252,6 +209,7 @@ class ProductController
                     $stmt->execute();
                 }
 
+                unset($_SESSION['applied_voucher']);
                 unset($_SESSION['cart']);
                 $this->db->commit();
 
@@ -259,7 +217,7 @@ class ProductController
                 exit();
             } catch (Exception $e) {
                 $this->db->rollBack();
-                echo "Đã xảy ra lỗi khi xử lý đơn hàng: " . $e->getMessage();
+                echo "Lỗi thanh toán: " . $e->getMessage();
             }
         }
     }
@@ -298,42 +256,185 @@ class ProductController
     {
         include 'app/views/product/orderConfirmation.php';
     }
-    // Hàm hiển thị giao diện đổi mật khẩu từ trang Profile
-    public function changepassword() {
-        if (session_status() === PHP_SESSION_NONE) session_start();
-        
-        // Nếu chưa đăng nhập thì bắt quay về trang login
+
+    public function orderHistory()
+    {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+
         if (!isset($_SESSION['user'])) {
             header('Location: /webbanhang/index.php?url=account/login');
-            exit;
+            exit();
         }
 
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $oldPassword = $_POST['old_password'] ?? '';
-            $newPassword = $_POST['password'] ?? '';
-            $confirmPassword = $_POST['confirmpassword'] ?? '';
+        $user_id = $_SESSION['user']['id'];
 
-            // Lấy thông tin user hiện tại để kiểm tra mật khẩu cũ
-            $email = $_SESSION['user']['email'];
-            $user = $this->accountModel->getAccountByEmail($email);
+        try {
+            $query = "SELECT * FROM orders WHERE account_id = :account_id ORDER BY id DESC";
+            $stmt = $this->db->prepare($query);
+            $stmt->bindParam(':account_id', $user_id, PDO::PARAM_INT);
+            $stmt->execute();
+            $orders = $stmt->fetchAll(PDO::FETCH_OBJ);
+        } catch (Exception $e) {
+            $query = "SELECT * FROM orders ORDER BY id DESC";
+            $stmt = $this->db->prepare($query);
+            $stmt->execute();
+            $orders = $stmt->fetchAll(PDO::FETCH_OBJ);
+        }
 
-            if (!password_verify($oldPassword, $user->password)) {
-                $error = "Mật khẩu cũ không chính xác!";
-            } elseif (strlen($newPassword) < 8) {
-                $error = "Mật khẩu mới phải từ 8 ký tự trở lên!";
-            } elseif ($newPassword !== $confirmPassword) {
-                $error = "Mật khẩu xác nhận không khớp!";
+        foreach ($orders as $order) {
+            $queryDetails = "SELECT od.*, p.name, p.image 
+                             FROM order_details od 
+                             JOIN products p ON od.product_id = p.id 
+                             WHERE od.order_id = :order_id";
+            $stmtDetails = $this->db->prepare($queryDetails);
+            $stmtDetails->bindParam(':order_id', $order->id, PDO::PARAM_INT);
+            $stmtDetails->execute();
+            $order->details = $stmtDetails->fetchAll(PDO::FETCH_OBJ);
+        }
+
+        include 'app/views/product/orderHistory.php';
+    }
+
+
+    // =========================================================================
+    // 🛡️ PHÂN HỆ ADMIN: QUẢN TRỊ VIÊN (BẢO MẬT)
+    // =========================================================================
+    private function checkAdminAccess()
+    {
+        if (session_status() === PHP_SESSION_NONE) session_start();
+        if (!isset($_SESSION['role']) || (int)$_SESSION['role'] !== 1) {
+            header('Location: /webbanhang/index.php?url=account/login');
+            exit();
+        }
+    }
+
+    /**
+     * 🛡️ Danh sách quản lý sản phẩm chuyên dụng của Admin
+     * URL: index.php?url=product/adminIndex
+     */
+    public function adminIndex()
+    {
+        $this->checkAdminAccess();
+        include_once 'app/views/admin/product/index.php';
+    }
+
+    public function add()
+    {
+        $this->checkAdminAccess();
+        $categories = (new CategoryModel($this->db))->getCategories();
+        include_once 'app/views/admin/product/add.php';
+    }
+
+    public function save()
+    {
+        $this->checkAdminAccess();
+        if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+            $name = $_POST['name'] ?? '';
+            $description = $_POST['description'] ?? '';
+            $price = $_POST['price'] ?? '';
+            $category_id = $_POST['category_id'] ?? null;
+
+            if (isset($_FILES['image']) && $_FILES['image']['error'] == 0) {
+                $image = $this->uploadImage($_FILES['image']);
             } else {
-                // Đổi mật khẩu thành công
-                $this->accountModel->updatePasswordWithoutToken($email, $newPassword);
-                $_SESSION['success_profile'] = "Thay đổi mật khẩu thành công!";
-                header('Location: /webbanhang/index.php?url=account/profile');
-                exit;
+                $image = "";
+            }
+
+            $result = $this->productModel->addProduct($name, $description, $price, $category_id, $image);
+            
+            if (is_array($result)) {
+                $errors = $result;
+                $categories = (new CategoryModel($this->db))->getCategories();
+                include 'app/views/admin/product/add.php';
+            } else if ($result === true) {
+                if (class_exists('SessionHelper')) {
+                    SessionHelper::setFlash('success', 'Thêm sản phẩm thành công!');
+                }
+                header('Location: /webbanhang/index.php?url=product/adminIndex');
+                exit();
             }
         }
-        
-        // Bạn có thể tạo file view riêng hoặc dùng chung giao diện reset_password.php cũ
-        // Ở đây tui hướng dẫn gọi file reset_password.php có sẵn của bạn cho nhanh nhé
-        include_once 'app/views/account/reset_password.php';
+    }
+
+    public function edit($id)
+    {
+        $this->checkAdminAccess();
+        $product = $this->productModel->getProductById($id);
+        $categories = (new CategoryModel($this->db))->getCategories();
+        if ($product) {
+            include_once 'app/views/admin/product/edit.php';
+        } else {
+            echo "Không tìm thấy sản phẩm.";
+        }
+    }
+
+    public function update()
+    {
+        $this->checkAdminAccess();
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $id = intval($_POST['id'] ?? 0);
+            $name = $_POST['name'] ?? '';
+            $description = $_POST['description'] ?? '';
+            $price = $_POST['price'] ?? '';
+            $category_id = $_POST['category_id'] ?? null;
+
+            if (isset($_FILES['image']) && $_FILES['image']['error'] == 0) {
+                $image = $this->uploadImage($_FILES['image']);
+            } else {
+                $image = $_POST['existing_image'] ?? '';
+            }
+
+            $edit = $this->productModel->updateProduct($id, $name, $description, $price, $category_id, $image);
+            
+            if (is_array($edit)) {
+                $errors = $edit; 
+                $product = $this->productModel->getProductById($id); 
+                $categories = (new CategoryModel($this->db))->getCategories(); 
+                include 'app/views/admin/product/edit.php';
+                exit();
+            } else if ($edit === true) {
+                if (class_exists('SessionHelper')) {
+                    SessionHelper::setFlash('success', 'Cập nhật sản phẩm thành công!');
+                }
+                header('Location: /webbanhang/index.php?url=product/adminIndex');
+                exit();
+            }
+        }
+    }
+
+    public function delete($id)
+    {
+        $this->checkAdminAccess();
+        include_once 'app/views/admin/product/delete.php';
+    }
+
+    private function uploadImage($file)
+    {
+        $target_dir = "uploads/";
+
+        if (!is_dir($target_dir)) {
+            mkdir($target_dir, 0777, true);
+        }
+
+        $target_file = $target_dir . basename($file["name"]);
+        $imageFileType = strtolower(pathinfo($target_file, PATHINFO_EXTENSION));
+
+        $check = getimagesize($file["tmp_name"]);
+        if ($check === false) {
+            throw new Exception("File không phải hình ảnh.");
+        }
+
+        if ($file["size"] > 10 * 1024 * 1024) {
+            throw new Exception("Kích thước tệp quá lớn.");
+        }
+
+        if (!move_uploaded_file($file["tmp_name"], $target_file)) {
+            throw new Exception("Lỗi tải ảnh lên.");
+        }
+
+        return $target_file;
     }
 }
+?>

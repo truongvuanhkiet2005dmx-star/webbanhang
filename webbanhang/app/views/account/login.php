@@ -1,59 +1,115 @@
-<?php include 'app/views/shares/header.php'; ?>
+<?php 
+// Nạp header dùng chung của hệ thống (đã có sẵn thư viện Bootstrap 5 và FontAwesome)
+if (defined('ROOT_PATH')) {
+    include_once ROOT_PATH . 'app/views/shares/header.php';
+} else {
+    include_once $_SERVER['DOCUMENT_ROOT'] . '/webbanhang/app/views/shares/header.php';
+}
+?>
 
-<section class="py-5">
-  <div class="container h-100">
-    <div class="row d-flex justify-content-center align-items-center h-100">
-      <div class="col-12 col-md-8 col-lg-6 col-xl-5">
-        <div class="card bg-dark text-white shadow-lg" style="border-radius: 1rem; border: 1px solid #343a40;">
-          <div class="card-body p-5 text-center">
-
-            <form action="/webbanhang/index.php?url=account/checklogin" method="post">
-
-              <div class="mb-md-5 mt-md-4 pb-3">
-
-                <h2 class="fw-bold mb-2 text-uppercase tracking-wide text-warning">Đăng Nhập</h2>
-                <p class="text-white-50 mb-4">Vui lòng nhập tài khoản và mật khẩu của bạn!</p>
-
-                <?php if (isset($errors['login'])): ?>
-                  <div class="alert alert-danger text-start mb-4" role="alert" style="color: #721c24; background-color: #f8d7da; border-color: #f5c6cb;">
-                    <i class="fas fa-exclamation-circle me-2"></i> <?php echo $errors['login']; ?>
-                  </div>
-                <?php endif; ?>
-
-                <div class="form-outline form-white mb-4 text-start">
-                  <label class="form-label text-white-50 small fw-semibold" for="username">Tên tài khoản</label>
-                  <input type="text" id="username" name="username" class="form-control form-control-lg bg-secondary text-white border-0" placeholder="Nhập tên tài khoản của bạn" value="<?php echo htmlspecialchars($username ?? ''); ?>" required />
-                </div>
-
-                <div class="form-outline form-white mb-4 text-start">
-                  <label class="form-label text-white-50 small fw-semibold" for="password">Mật khẩu</label>
-                  <input type="password" id="password" name="password" class="form-control form-control-lg bg-secondary text-white border-0" placeholder="Nhập mật khẩu của bạn" required />
-                </div>
-
-                <p class="small mb-4 text-end">
-                  <a class="text-white-50 text-decoration-none" href="/webbanhang/index.php?url=account/forgotPassword">Quên mật khẩu?</a>
-                </p>
-
-                <button class="btn btn-outline-warning btn-lg px-5 fw-bold w-100" type="submit">ĐĂNG NHẬP</button>
-
-                <div class="d-flex justify-content-center text-center gap-3 mt-4">
-                  <a href="#!" class="text-white-50"><i class="fab fa-facebook-f fa-lg"></i></a>
-                  <a href="#!" class="text-white-50"><i class="fab fa-twitter fa-lg"></i></a>
-                  <a href="#!" class="text-white-50"><i class="fab fa-google fa-lg"></i></a>
-                </div>
-
-              </div>
-
-              <div class="border-top border-secondary pt-3">
-                <p class="mb-0 text-white-50">Bạn chưa có tài khoản? <a href="/webbanhang/index.php?url=account/register" class="text-warning fw-bold text-decoration-none">Đăng ký ngay</a></p>
-              </div>
-            </form>
-
-          </div>
+<div class="container d-flex justify-content-center align-items-center py-5 animate__animated animate__fadeIn" style="min-height: 75vh;">
+    <div class="card bg-dark border-secondary p-4 p-md-5 rounded-3 shadow-lg" style="width: 100%; max-width: 480px; background-color: #1e293b !important; border-color: #334155 !important;">
+        
+        <div class="text-center mb-4">
+            <div class="d-inline-flex p-3 rounded-circle bg-warning bg-opacity-10 text-warning mb-3">
+                <i class="fa-solid fa-user-lock fa-2x"></i>
+            </div>
+            <h2 class="text-warning fw-bold mb-1 text-uppercase tracking-wider">Đăng Nhập</h2>
+            <p class="text-white-50 small">Vui lòng nhập tài khoản và mật khẩu của bạn để tiếp tục mua sắm!</p>
         </div>
-      </div>
-    </div>
-  </div>
-</section>
 
-<?php include 'app/views/shares/footer.php'; ?>
+        <!-- Khối hiển thị thông báo lỗi đăng nhập nếu có -->
+        <?php if (isset($errors['login'])): ?>
+            <div class="alert alert-danger bg-danger bg-opacity-15 border-danger text-danger p-3 rounded-3 mb-4 d-flex align-items-center">
+                <i class="fa-solid fa-triangle-exclamation me-2"></i>
+                <div class="small fw-semibold"><?php echo htmlspecialchars($errors['login']); ?></div>
+            </div>
+        <?php endif; ?>
+
+        <!-- Form gửi dữ liệu xác thực -->
+        <form action="/webbanhang/index.php?url=account/checklogin" method="POST">
+            <!-- 1. Ô Tên tài khoản -->
+            <div class="mb-4">
+                <label for="username" class="form-label text-white-50 fw-semibold small">Tên tài khoản</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-secondary bg-opacity-10 border-secondary text-white-50" style="border-color: #334155 !important;">
+                        <i class="fa-solid fa-user"></i>
+                    </span>
+                    <input type="text" 
+                           id="username" 
+                           name="username" 
+                           class="form-control bg-dark border-secondary text-white" 
+                           placeholder="Nhập tên tài khoản" 
+                           value="<?php echo htmlspecialchars($username ?? ''); ?>" 
+                           required 
+                           autocomplete="off"
+                           style="background-color: #0f172a !important; border-color: #334155 !important;">
+                </div>
+            </div>
+
+            <!-- 2. Ô Mật khẩu -->
+            <div class="mb-3">
+                <label for="password" class="form-label text-white-50 fw-semibold small">Mật khẩu</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-secondary bg-opacity-10 border-secondary text-white-50" style="border-color: #334155 !important;">
+                        <i class="fa-solid fa-lock"></i>
+                    </span>
+                    <input type="password" 
+                           id="password" 
+                           name="password" 
+                           class="form-control bg-dark border-secondary text-white" 
+                           placeholder="Nhập mật khẩu" 
+                           required 
+                           style="background-color: #0f172a !important; border-color: #334155 !important;">
+                </div>
+            </div>
+
+            <!-- 3. Liên kết Quên mật khẩu -->
+            <div class="text-end mb-4">
+                <a href="/webbanhang/index.php?url=account/forgotpassword" class="text-warning text-decoration-none small fw-semibold">
+                    Quên mật khẩu?
+                </a>
+            </div>
+
+            <!-- Nút submit đăng nhập phát sáng vàng -->
+            <button type="submit" class="btn btn-warning w-100 fw-bold py-2.5 text-dark text-uppercase tracking-wider shadow mb-4">
+                <i class="fa-solid fa-right-to-bracket me-2"></i>Đăng Nhập
+            </button>
+
+            <!-- Đăng nhập bằng bên thứ 3 (Mạng xã hội) -->
+            <div class="text-center mb-4">
+                <span class="text-white-50 small d-block mb-3">Hoặc đăng nhập nhanh bằng:</span>
+                <div class="d-flex justify-content-center gap-3">
+                    <a href="#!" class="btn btn-outline-secondary rounded-circle d-inline-flex align-items-center justify-content-center text-white" style="width: 42px; height: 42px; border-color: #334155 !important;">
+                        <i class="fab fa-facebook-f"></i>
+                    </a>
+                    <a href="#!" class="btn btn-outline-secondary rounded-circle d-inline-flex align-items-center justify-content-center text-white" style="width: 42px; height: 42px; border-color: #334155 !important;">
+                        <i class="fab fa-google"></i>
+                    </a>
+                    <a href="#!" class="btn btn-outline-secondary rounded-circle d-inline-flex align-items-center justify-content-center text-white" style="width: 42px; height: 42px; border-color: #334155 !important;">
+                        <i class="fab fa-apple"></i>
+                    </a>
+                </div>
+            </div>
+        </form>
+
+        <!-- Chuyển hướng nhanh sang Đăng ký -->
+        <div class="text-center mt-4 pt-3 border-top border-secondary border-opacity-25" style="border-color: #334155 !important;">
+            <p class="mb-0 text-white-50 small">
+                Bạn chưa có tài khoản? 
+                <a href="/webbanhang/index.php?url=account/register" class="text-warning text-decoration-none fw-bold ms-1">
+                    Đăng ký ngay
+                </a>
+            </p>
+        </div>
+    </div>
+</div>
+
+<?php 
+// Nạp footer dùng chung để đóng các thẻ div, body, html đã mở từ header
+if (defined('ROOT_PATH')) {
+    include_once ROOT_PATH . 'app/views/shares/footer.php';
+} else {
+    include_once $_SERVER['DOCUMENT_ROOT'] . '/webbanhang/app/views/shares/footer.php';
+}
+?>

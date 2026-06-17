@@ -2,13 +2,13 @@
 class AccountModel
 {
     private $conn;
-    private $table_name = "users";
+    // ĐÃ SỬA: Đổi tên bảng từ 'users' sang đúng tên bảng 'accounts' trong database my_store
+    private $table_name = "accounts";
 
-    public function __construct()
+    // ĐÃ SỬA: Nhận kết nối $db trực tiếp từ Controller truyền sang cho đúng chuẩn MVC
+    public function __construct($db)
     {
-        require_once ROOT_PATH . 'app/config/database.php';
-        $database = new Database();
-        $this->conn = $database->getConnection();
+        $this->conn = $db;
     }
 
     /**
@@ -57,7 +57,8 @@ class AccountModel
         return $stmt->execute();
     }
 
-    public function save($username, $email, $password, $role = "user")
+    // ĐÃ SỬA: Đổi giá trị mặc định của $role từ chuỗi "user" sang số nguyên 0 (Khách hàng)
+    public function save($username, $email, $password, $role = 0)
     {
         $query = "INSERT INTO " . $this->table_name . " (username, email, password, role) VALUES (:username, :email, :password, :role)";
         $stmt = $this->conn->prepare($query);
@@ -65,11 +66,13 @@ class AccountModel
         $stmt->bindParam(':username', $username, PDO::PARAM_STR);
         $stmt->bindParam(':email', $email, PDO::PARAM_STR);
         $stmt->bindParam(':password', $hashed_password, PDO::PARAM_STR);
-        $stmt->bindParam(':role', $role, PDO::PARAM_STR);
+        $stmt->bindParam(':role', $role, PDO::PARAM_INT); // Ép kiểu số nguyên INT
         return $stmt->execute();
     }
+
     public function updateProfileInfo($email, $fullname, $phone, $address) {
-        $query = "UPDATE users SET fullname = :fullname, phone = :phone, address = :address WHERE email = :email";
+        // ĐÃ SỬA: Đổi tên bảng thành accounts cho đồng bộ
+        $query = "UPDATE " . $this->table_name . " SET fullname = :fullname, phone = :phone, address = :address WHERE email = :email";
         $stmt = $this->conn->prepare($query);
         
         $stmt->bindParam(':fullname', $fullname);
@@ -80,3 +83,4 @@ class AccountModel
         return $stmt->execute();
     }
 }
+?>

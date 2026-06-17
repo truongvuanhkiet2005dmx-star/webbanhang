@@ -1,121 +1,139 @@
-<?php include 'app/views/shares/header.php'; ?>
+<?php include_once dirname(__DIR__) . '/shares/header.php'; ?>
 
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
-
-<style>
-    body {
-        background-color: #0f172a;
-        color: #f8fafc;
-    }
-
-    .product-show-box {
-        background: rgba(30, 41, 59, 0.7);
-        backdrop-filter: blur(16px);
-        border: 1px solid rgba(255, 255, 255, 0.05);
-        border-radius: 20px;
-    }
-
-    .product-large-img {
-        width: 100%;
-        max-height: 400px;
-        object-fit: cover;
-        border-radius: 14px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-    }
-
-    .price-glow-premium {
-        font-size: 2rem;
-        font-weight: 800;
-        color: #38bdf8; 
-        text-shadow: 0 0 12px rgba(56, 189, 248, 0.3);
-    }
-
-    .btn-cart-glow {
-        background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-        color: #ffffff;
-        font-weight: 700;
-        border: none;
-        box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4);
-        transition: all 0.3s ease;
-    }
-
-    .btn-cart-glow:hover {
-        background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
-        box-shadow: 0 6px 20px rgba(236, 72, 153, 0.5);
-        transform: translateY(-1px);
-    }
-
-    .badge-category-premium {
-        background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-        color: #ffffff;
-        font-size: 0.75rem;
-        font-weight: 700;
-        padding: 6px 14px;
-        border-radius: 8px;
-        text-transform: uppercase;
-        display: inline-block;
-        box-shadow: 0 0 10px rgba(139, 92, 246, 0.3);
-    }
-</style>
-
-<div class="container mt-4 animate__animated animate__fadeIn">
-    <div class="card product-show-box border-0 shadow-lg p-4">
-        <div class="row g-4 text-start">
-            
-            <div class="col-md-6">
-                <?php 
-                $physicalPath = defined('ROOT_PATH') ? ROOT_PATH . $product->image : $_SERVER['DOCUMENT_ROOT'] . '/webbanhang/' . $product->image;
-                if (!empty($product->image) && is_file($physicalPath)): 
-                ?>
-                    <img src="/webbanhang/<?php echo htmlspecialchars($product->image, ENT_QUOTES, 'UTF-8'); ?>" class="product-large-img" alt="Product Image">
+<div class="container my-5 text-white" style="background-color: #0f172a; border-radius: 12px; padding: 30px;">
+    <!-- 1. THÔNG TIN CHI TIẾT SẢN PHẨM -->
+    <div class="row g-5 mb-5">
+        <!-- Ảnh sản phẩm -->
+        <div class="col-md-6 text-center">
+            <div class="p-3 bg-dark border border-secondary rounded-3 shadow">
+                <?php if (!empty($product->image)): ?>
+                    <img src="/webbanhang/<?php echo htmlspecialchars($product->image, ENT_QUOTES, 'UTF-8'); ?>" class="img-fluid rounded" style="max-height: 400px; object-fit: contain;" alt="<?php echo htmlspecialchars($product->name); ?>">
                 <?php else: ?>
-                    <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center bg-dark text-muted rounded-3" style="min-height: 350px; border: 1px solid rgba(255, 255, 255, 0.05);">
-                        <i class="fas fa-cubes fa-3x opacity-25 mb-3"></i>
-                        <span class="small text-white-50">Sản phẩm chưa có hình ảnh minh họa</span>
-                    </div>
+                    <div class="py-5 text-muted"><i class="fa-solid fa-image fa-4x mb-3"></i><br>Không có hình ảnh</div>
                 <?php endif; ?>
             </div>
+        </div>
 
-            <div class="col-md-6 d-flex flex-column justify-content-between py-2">
-                <div>
-                    <div class="mb-2">
-                        <span class="badge-category-premium">
-                            <i class="fas fa-tag me-1"></i> <?php echo htmlspecialchars($product->category_name ?? 'Thiết bị', ENT_QUOTES, 'UTF-8'); ?>
-                        </span>
-                    </div>
-
-                    <h1 class="fw-bold text-white mb-3" style="font-size: 1.85rem; line-height: 1.3;">
-                        <?php echo htmlspecialchars($product->name, ENT_QUOTES, 'UTF-8'); ?>
-                    </h1>
-
-                    <div class="mb-4">
-                        <span class="price-glow-premium"><?php echo number_format($product->price, 0, ',', '.'); ?> đ</span>
-                        <span class="text-success small ms-2 fw-semibold"><i class="fas fa-shield-alt me-1"></i> Bảo hành chính hãng 12 tháng</span>
-                    </div>
-
-                    <div class="mb-4">
-                        <h6 class="fw-bold text-white-50 text-uppercase small tracking-wider mb-2">Thông số kỹ thuật / Mô tả:</h6>
-                        <p class="text-white bg-secondary bg-opacity-10 p-3 rounded-3 border border-secondary border-opacity-25 mb-0" style="white-space: pre-line; line-height: 1.6; font-size: 0.9rem;">
-                            <?php echo !empty($product->description) ? htmlspecialchars($product->description, ENT_QUOTES, 'UTF-8') : '<em class="text-muted">Chưa có thông tin mô tả chi tiết cho dòng sản phẩm này.</em>'; ?>
-                        </p>
-                    </div>
+        <!-- Chi tiết thông tin và giá cả -->
+        <div class="col-md-6">
+            <h1 class="text-warning fw-bold mb-3"><?php echo htmlspecialchars($product->name, ENT_QUOTES, 'UTF-8'); ?></h1>
+            
+            <!-- Điểm Đánh Giá Trung Bình (Mục 2.5) -->
+            <div class="d-flex align-items-center mb-4">
+                <div class="text-warning me-2" style="font-size: 1.25rem;">
+                    <?php 
+                        $floorRating = floor($avgRating);
+                        for ($i = 1; $i <= 5; $i++) {
+                            if ($i <= $floorRating) {
+                                echo '<i class="fa-solid fa-star text-warning me-1"></i>';
+                            } else {
+                                echo '<i class="fa-regular fa-star text-muted me-1"></i>';
+                            }
+                        }
+                    ?>
                 </div>
-
-                <div class="d-flex flex-column gap-2 border-top border-secondary border-opacity-50 pt-3 mt-3">
-                    <a href="/webbanhang/index.php?url=product/addToCart/<?php echo $product->id; ?>" class="btn btn-cart-glow btn-lg py-2.5 w-100 d-flex align-items-center justify-content-center gap-2">
-                        <i class="fas fa-shopping-cart" style="font-size: 1.1rem;"></i> THÊM VÀO GIỎ HÀNG
-                    </a>
-
-                    <a href="/webbanhang/index.php?url=product" class="btn btn-outline-light btn-sm py-2">
-                        <i class="fas fa-arrow-left me-1"></i> Quay lại cửa hàng
-                    </a>
-                </div>
-
+                <span class="fw-bold text-white me-2"><?php echo $avgRating; ?>/5</span>
+                <span class="text-muted">(<?php echo $totalReviews; ?> lượt đánh giá)</span>
             </div>
 
+            <h3 class="text-success fw-bold mb-4"><?php echo number_format($product->price, 0, ',', '.'); ?> đ</h3>
+            
+            <p class="text-light mb-4" style="line-height: 1.6;"><?php echo nl2br(htmlspecialchars($product->description, ENT_QUOTES, 'UTF-8')); ?></p>
+            
+            <a href="/webbanhang/index.php?url=product/addToCart/<?php echo $product->id; ?>" class="btn btn-warning btn-lg px-5 py-3 fw-bold shadow">
+                <i class="fa-solid fa-cart-plus me-2"></i>THÊM VÀO GIỎ HÀNG
+            </a>
+        </div>
+    </div>
+
+    <!-- 2. PHÂN HỆ ĐÁNH GIÁ SẢN PHẨM (MỤC 2.5) -->
+    <div class="card bg-dark border-secondary p-4 mb-5 shadow-sm rounded-3">
+        <h4 class="text-warning mb-4 border-bottom border-secondary pb-2">
+            <i class="fa-solid fa-star-half-stroke me-2"></i>ĐÁNH GIÁ TỪ KHÁCH HÀNG
+        </h4>
+        <div class="row">
+            <?php if (!empty($reviews)): ?>
+                <?php foreach ($reviews as $rv): ?>
+                    <div class="col-md-12 border-bottom border-secondary pb-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div>
+                                <strong class="text-info"><?php echo htmlspecialchars($rv->fullname ?? $rv->username, ENT_QUOTES, 'UTF-8'); ?></strong>
+                                <span class="text-warning ms-3">
+                                    <?php 
+                                        for ($i = 1; $i <= 5; $i++) {
+                                            if ($i <= (int)$rv->rating) {
+                                                echo '<i class="fa-solid fa-star me-1"></i>';
+                                            } else {
+                                                echo '<i class="fa-regular fa-star text-muted me-1"></i>';
+                                            }
+                                        }
+                                    ?>
+                                </span>
+                            </div>
+                            <small class="text-muted"><?php echo $rv->created_at; ?></small>
+                        </div>
+                        <p class="mb-0 text-light fst-italic">"<?php echo htmlspecialchars($rv->comment, ENT_QUOTES, 'UTF-8'); ?>"</p>
+                    </div>
+                <?php endforeach; ?>
+            <?php else: ?>
+                <div class="text-center py-4 text-muted col-12">
+                    <i class="fa-solid fa-comment-slash fa-2x mb-2"></i><br>Chưa có đánh giá sao nào cho sản phẩm này.
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <!-- 3. PHÂN HỆ BÌNH LUẬN & HỎI ĐÁP (MỤC 2.6) -->
+    <div class="card bg-dark border-secondary p-4 shadow-sm rounded-3">
+        <h4 class="text-warning mb-4 border-bottom border-secondary pb-2">
+            <i class="fa-solid fa-comments me-2"></i>BÌNH LUẬN & HỎI ĐÁP
+        </h4>
+
+        <!-- Khung Gửi Bình Luận Mới (Nếu Đăng Nhập) -->
+        <?php if (isset($_SESSION['user'])): ?>
+            <form action="/webbanhang/index.php?url=comment/add" method="POST" class="mb-5">
+                <input type="hidden" name="product_id" value="<?php echo $product->id; ?>">
+                <div class="mb-3">
+                    <label for="content" class="form-label text-white-50">Viết bình luận của bạn:</label>
+                    <textarea class="form-control bg-dark border-secondary text-white" id="content" name="content" rows="3" placeholder="Nhập câu hỏi hoặc cảm nghĩ về sản phẩm..." required></textarea>
+                </div>
+                <button type="submit" class="btn btn-info fw-semibold text-dark px-4"><i class="fa-solid fa-paper-plane me-1"></i> Gửi bình luận</button>
+            </form>
+        <?php else: ?>
+            <div class="alert alert-warning bg-warning bg-opacity-10 border-warning text-warning text-center mb-5">
+                Bạn cần <a href="/webbanhang/index.php?url=account/login" class="alert-link">Đăng nhập</a> để tham gia bình luận sản phẩm này.
+            </div>
+        <?php endif; ?>
+
+        <!-- Đổ danh sách bình luận đã có -->
+        <div class="comment-list">
+            <?php if (!empty($comments)): ?>
+                <?php foreach ($comments as $cm): ?>
+                    <div class="mb-4 p-3 rounded bg-secondary bg-opacity-10 border border-secondary">
+                        <div class="d-flex justify-content-between mb-2">
+                            <strong class="text-info"><?php echo htmlspecialchars($cm->fullname ?? $cm->username, ENT_QUOTES, 'UTF-8'); ?></strong>
+                            <small class="text-muted"><?php echo $cm->created_at; ?></small>
+                        </div>
+                        <p class="mb-2 text-light"><?php echo htmlspecialchars($cm->content, ENT_QUOTES, 'UTF-8'); ?></p>
+
+                        <!-- Phản hồi của Admin (nếu có) -->
+                        <?php if (!empty($cm->reply_content)): ?>
+                            <div class="mt-3 p-3 rounded bg-dark border-start border-success border-4" style="margin-left: 20px;">
+                                <div class="d-flex align-items-center mb-1 text-success">
+                                    <i class="fa-solid fa-user-shield me-2"></i><strong>Quản trị viên trả lời:</strong>
+                                </div>
+                                <p class="mb-0 text-white-50"><?php echo htmlspecialchars($cm->reply_content, ENT_QUOTES, 'UTF-8'); ?></p>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                <?php endforeach; ?>
+            <?php else: ?>
+                <div class="text-center py-4 text-muted">
+                    Chưa có bình luận thảo luận nào cho sản phẩm này.
+                </div>
+            <?php endif; ?>
         </div>
     </div>
 </div>
 
-<?php include 'app/views/shares/footer.php'; ?>
+<?php include_once dirname(__DIR__) . '/shares/footer.php'; ?>

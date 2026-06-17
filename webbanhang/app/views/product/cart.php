@@ -1,5 +1,6 @@
 <?php include 'app/views/shares/header.php'; ?>
 
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
 
 <style>
@@ -46,6 +47,7 @@
         border-radius: 6px;
         font-weight: bold;
         transition: all 0.2s;
+        cursor: pointer;
     }
 
     .btn-quantity:hover {
@@ -66,14 +68,16 @@
         background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
         box-shadow: 0 6px 20px rgba(236, 72, 153, 0.5);
         transform: translateY(-1px);
+        color: #ffffff;
+        text-decoration: none;
     }
 </style>
 
-<div class="container mt-4 animate__animated animate__fadeIn">
+<div class="container mt-5 mb-5 animate__animated animate__fadeIn">
     
-    <div class="mb-4">
+    <div class="mb-4 text-start">
         <h2 class="cart-header-title mb-1"><i class="fas fa-shopping-basket me-2"></i>Giỏ Hàng Công Nghệ</h2>
-        <p class="text-muted small">Kiểm tra lại danh sách các thiết bị trước khi tiến hành thanh toán đơn hàng.</p>
+        <p class="text-white-50 small">Kiểm tra lại danh sách các thiết bị trước khi tiến hành thanh toán đơn hàng.</p>
     </div>
 
     <?php if (!empty($cart)): ?>
@@ -99,7 +103,7 @@
                                     $totalBill += $subTotal;
                                 ?>
                                     <tr class="border-bottom border-secondary border-opacity-25">
-                                        <td class="py-3">
+                                        <td class="py-3 text-start">
                                             <div class="d-flex align-items-center gap-3">
                                                 <?php if (!empty($item['image']) && file_exists($item['image'])): ?>
                                                     <img src="/webbanhang/<?php echo $item['image']; ?>" class="product-cart-img" alt="Product">
@@ -109,7 +113,7 @@
                                                     </div>
                                                 <?php endif; ?>
                                                 <div>
-                                                    <h6 class="mb-0 fw-bold text-wrap" style="max-width: 200px;"><?php echo htmlspecialchars($item['name'], ENT_QUOTES, 'UTF-8'); ?></h6>
+                                                    <h6 class="mb-0 fw-bold text-wrap" style="max-width: 200px; color: #f8fafc;"><?php echo htmlspecialchars($item['name'], ENT_QUOTES, 'UTF-8'); ?></h6>
                                                 </div>
                                             </div>
                                         </td>
@@ -123,7 +127,7 @@
                                                 <input type="hidden" name="id" value="<?php echo $id; ?>">
                                                 
                                                 <button type="submit" name="action" value="decrease" class="btn-quantity">-</button>
-                                                <span class="fw-bold px-1" style="min-width: 24px;"><?php echo $item['quantity']; ?></span>
+                                                <span class="fw-bold px-1 text-white" style="min-width: 24px;"><?php echo (int)$item['quantity']; ?></span>
                                                 <button type="submit" name="action" value="increase" class="btn-quantity">+</button>
                                             </form>
                                         </td>
@@ -133,7 +137,7 @@
                                         </td>
                                         
                                         <td class="text-center">
-                                            <a href="/webbanhang/index.php?url=product/removeFromCart/<?php echo $id; ?>" class="text-danger opacity-75 hover-opacity-100" onclick="return confirm('Xóa sản phẩm này khỏi giỏ hàng?');">
+                                            <a href="/webbanhang/index.php?url=product/removeFromCart&id=<?php echo $id; ?>" class="text-danger opacity-75 hover-opacity-100" onclick="return confirm('Bạn có chắc chắn muốn xóa sản phẩm này khỏi giỏ hàng?');">
                                                 <i class="fas fa-trash-alt fa-lg"></i>
                                             </a>
                                         </td>
@@ -161,15 +165,15 @@
                     <div class="border-top border-secondary pt-3 mb-4">
                         <div class="d-flex justify-content-between align-items-center">
                             <span class="fw-bold text-white">Tổng thanh toán:</span>
-                            <span class="fs-4 fw-800 text-warning" style="text-shadow: 0 0 10px rgba(241, 196, 15, 0.2);"><?php echo number_format($totalBill, 0, ',', '.'); ?> đ</span>
+                            <span class="fs-4 fw-bold text-warning" style="text-shadow: 0 0 10px rgba(241, 196, 15, 0.2);"><?php echo number_format($totalBill, 0, ',', '.'); ?> đ</span>
                         </div>
                     </div>
 
                     <div class="d-flex flex-column gap-2">
-                        <a href="/webbanhang/index.php?url=product/checkout" class="btn btn-checkout-glow btn-lg w-100 py-3 small uppercase tracking-wider text-decoration-none text-center">
+                        <a href="/webbanhang/index.php?url=product/checkout" class="btn btn-checkout-glow btn-lg w-100 py-3 small font-weight-bold tracking-wider text-decoration-none text-center">
                             <i class="fas fa-credit-card me-2"></i>Tiến Hành Thanh Toán
                         </a>
-                        <a href="/webbanhang/index.php?url=product" class="btn btn-outline-light btn-sm w-100 py-2">
+                        <a href="/webbanhang/index.php?url=product" class="btn btn-outline-light btn-sm w-100 py-2 mt-2">
                             <i class="fas fa-reply me-1"></i> Tiếp tục mua sắm
                         </a>
                     </div>

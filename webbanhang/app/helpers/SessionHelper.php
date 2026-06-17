@@ -17,7 +17,7 @@ class SessionHelper {
      */
     public static function isLoggedIn() {
         self::start();
-        return isset($_SESSION['username']);
+        return isset($_SESSION['username']) && !empty($_SESSION['username']);
     }
 
     /**
@@ -26,7 +26,10 @@ class SessionHelper {
      */
     public static function isAdmin() {
         self::start();
-        return isset($_SESSION['username']) && isset($_SESSION['role']) && $_SESSION['role'] === 'admin';
+        // ĐÃ SỬA: Kiểm tra đồng bộ cả kiểu số nguyên 1 và chuỗi 'admin' cho an toàn tuyệt đối
+        if (!self::isLoggedIn()) return false;
+        $role = $_SESSION['role'] ?? 0;
+        return ($role === 'admin' || $role === 1);
     }
 
     /**
@@ -40,8 +43,19 @@ class SessionHelper {
 
     /**
      * 5. Chặn truy cập nhanh: Nếu chưa đăng nhập thì đá văng về trang Login
+     * ĐÃ SỬA: Chống vòng lặp vô hạn khi đang ở sẵn luồng account (login/register/save/checkLogin)
      */
     public static function requireLogin() {
+        self::start();
+        
+        // Lấy thông tin URL hiện tại từ query string
+        $currentUrl = $_GET['url'] ?? '';
+        
+        // BẮT BUỘC CHẶN: Nếu đang đứng ở phân hệ tài khoản thì không được ép điều hướng nữa!
+        if (strpos($currentUrl, 'account/') !== false || $currentUrl === 'account') {
+            return; 
+        }
+
         if (!self::isLoggedIn()) {
             header('Location: /webbanhang/index.php?url=account/login');
             exit();
@@ -65,8 +79,6 @@ class SessionHelper {
 
     /**
      * 7. Tạo thông báo nhanh (Flash Message) xuất hiện 1 lần khi Thêm/Sửa/Xóa thành công
-     * @param string $key Tên loại thông báo (ví dụ: 'success', 'danger')
-     * @param string $message Nội dung thông báo
      */
     public static function setFlash($key, $message) {
         self::start();
@@ -75,8 +87,6 @@ class SessionHelper {
 
     /**
      * 8. Hiển thị thông báo Flash ngoài View rồi xóa luôn để F5 không bị lặp lại
-     * @param string $key
-     * @return string|null
      */
     public static function getFlash($key) {
         self::start();
@@ -88,3 +98,4 @@ class SessionHelper {
         return null;
     }
 }
+?>

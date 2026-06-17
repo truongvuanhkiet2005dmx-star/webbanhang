@@ -1,177 +1,137 @@
-<?php include 'app/views/shares/header.php'; ?>
+<?php include_once dirname(__DIR__) . '/shares/header.php'; ?>
 
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+<div class="container my-5 text-white" style="background-color: #0f172a; border-radius: 12px; padding: 30px;">
+    <h2 class="text-warning mb-4 border-bottom border-secondary pb-3">
+        <i class="fa-solid fa-credit-card me-2"></i>TIẾN HÀNH THANH TOÁN
+    </h2>
 
-<style>
-    body {
-        background-color: #0f172a;
-        color: #f8fafc;
-    }
-    
-    .checkout-title {
-        font-weight: 800;
-        background: linear-gradient(45deg, #00f2fe, #4facfe);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        font-size: 1.75rem;
-    }
-
-    .checkout-box {
-        background: rgba(30, 41, 59, 0.7);
-        backdrop-filter: blur(16px);
-        border: 1px solid rgba(255, 255, 255, 0.05);
-        border-radius: 16px;
-    }
-
-    .price-cyan {
-        color: #38bdf8;
-        font-weight: 700;
-        text-shadow: 0 0 8px rgba(56, 189, 248, 0.2);
-    }
-
-    .btn-order-glow {
-        background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
-        color: #ffffff;
-        font-weight: 700;
-        border: none;
-        box-shadow: 0 4px 14px rgba(46, 204, 113, 0.4);
-        transition: all 0.3s ease;
-    }
-
-    .btn-order-glow:hover {
-        background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
-        box-shadow: 0 6px 20px rgba(46, 204, 113, 0.6);
-        transform: translateY(-1px);
-    }
-
-    .checkout-item-img {
-        width: 50px;
-        height: 50px;
-        object-fit: cover;
-        border-radius: 8px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-    }
-</style>
-
-<div class="container mt-4 animate__animated animate__fadeIn">
-
-    <div class="mb-4">
-        <h2 class="checkout-title mb-1"><i class="fas fa-credit-card me-2"></i>Thanh Toán Đơn Hàng</h2>
-        <p class="text-muted small">Vui lòng hoàn tất thông tin giao hàng bên dưới để chúng tôi xử lý đơn hàng công nghệ của bạn.</p>
-    </div>
-
-    <?php 
-    $cart = $_SESSION['cart'] ?? []; 
-    if (!empty($cart)): 
-    ?>
-        <div class="row g-4">
-            
-            <div class="col-lg-7">
-                <div class="card checkout-box border-0 shadow-sm p-4 text-start">
-                    <h5 class="fw-bold text-white mb-4 border-bottom border-secondary pb-2">
-                        <i class="fas fa-truck text-warning me-2"></i>Thông tin nhận hàng
-                    </h5>
+    <div class="row g-5">
+        <!-- CỘT TRÁI: THÔNG TIN GIAO HÀNG -->
+        <div class="col-md-7">
+            <div class="card bg-dark border-secondary p-4 rounded-3 shadow">
+                <h4 class="text-info mb-4"><i class="fa-solid fa-truck-fast me-2"></i>Thông tin nhận hàng</h4>
+                <form action="/webbanhang/index.php?url=product/processCheckout" method="POST">
                     
-                    <form method="POST" action="/webbanhang/index.php?url=product/processCheckout">
-                        
-                        <div class="mb-3">
-                            <label for="name" class="form-label text-white-50 small fw-semibold">Họ và tên người nhận:</label>
-                            <input type="text" id="name" name="name" class="form-control form-control-lg bg-secondary text-white border-0" 
-                                   placeholder="Nhập tên người nhận hàng" required>
-                        </div>
+                    <!-- 🌟 Ô NHẬP HỌ TÊN ĐÃ ĐƯỢC ÁNH CHIẾU TỰ ĐỘNG -->
+                    <div class="mb-3">
+                        <label for="name" class="form-label text-white-50">Họ và tên người nhận</label>
+                        <input type="text" 
+                               class="form-control bg-dark border-secondary text-white" 
+                               id="name" 
+                               name="name" 
+                               required 
+                               placeholder="Ví dụ: Nguyễn Văn A"
+                               value="<?php echo htmlspecialchars($user->fullname ?? '', ENT_QUOTES, 'UTF-8'); ?>">
+                    </div>
 
-                        <div class="mb-3">
-                            <label for="phone" class="form-label text-white-50 small fw-semibold">Số điện thoại:</label>
-                            <input type="tel" id="phone" name="phone" class="form-control form-control-lg bg-secondary text-white border-0" 
-                                   placeholder="Nhập số điện thoại liên hệ" required>
-                        </div>
+                    <!-- 🌟 Ô NHẬP SỐ ĐIỆN THOẠI ĐÃ ĐƯỢC ÁNH CHIẾU TỰ ĐỘNG -->
+                    <div class="mb-3">
+                        <label for="phone" class="form-label text-white-50">Số điện thoại</label>
+                        <input type="tel" 
+                               class="form-control bg-dark border-secondary text-white" 
+                               id="phone" 
+                               name="phone" 
+                               required 
+                               placeholder="Ví dụ: 0987654321"
+                               value="<?php echo htmlspecialchars($user->phone ?? '', ENT_QUOTES, 'UTF-8'); ?>">
+                    </div>
 
-                        <div class="mb-4">
-                            <label for="address" class="form-label text-white-50 small fw-semibold">Địa chỉ giao hàng:</label>
-                            <textarea id="address" name="address" class="form-control bg-secondary text-white border-0" rows="3" 
-                                      placeholder="Ghi rõ số nhà, tên đường, phường/xã, quận/huyện..." required></textarea>
-                        </div>
-
-                        <div class="pt-2">
-                            <button type="submit" class="btn btn-order-glow btn-lg w-100 py-3 small uppercase tracking-wider">
-                                <i class="fas fa-check-circle me-2"></i>XÁC NHẬN ĐẶT HÀNG
-                            </button>
-                        </div>
-                    </form>
-                </div>
+                    <!-- 🌟 Ô NHẬP ĐỊA CHỈ ĐÃ ĐƯỢC ÁNH CHIẾU TỰ ĐỘNG -->
+                    <div class="mb-4">
+                        <label for="address" class="form-label text-white-50">Địa chỉ giao hàng chi tiết</label>
+                        <textarea class="form-control bg-dark border-secondary text-white" 
+                                  id="address" 
+                                  name="address" 
+                                  rows="3" 
+                                  required 
+                                  placeholder="Số nhà, tên đường, phường/xã, quận/huyện..."><?php echo htmlspecialchars($user->address ?? '', ENT_QUOTES, 'UTF-8'); ?></textarea>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-warning btn-lg w-100 fw-bold shadow py-3">
+                        <i class="fa-solid fa-circle-check me-2"></i>XÁC NHẬN ĐẶT HÀNG
+                    </button>
+                </form>
             </div>
+        </div>
 
-            <div class="col-lg-5">
-                <div class="card checkout-box border-0 shadow-sm p-4 text-start">
-                    <h5 class="fw-bold text-white mb-3 border-bottom border-secondary pb-2">
-                        <i class="fas fa-shopping-bag text-warning me-2"></i>Đơn hàng gồm có
-                    </h5>
-
-                    <div class="pe-1" style="max-height: 240px; overflow-y: auto;">
-                        <?php 
-                        $totalBill = 0;
-                        foreach ($cart as $id => $item): 
-                            $subTotal = $item['price'] * $item['quantity'];
-                            $totalBill += $subTotal;
-                        ?>
-                            <div class="d-flex align-items-center justify-content-between border-bottom border-secondary border-opacity-25 py-2 mb-2">
-                                <div class="d-flex align-items-center gap-2">
-                                    <?php if (!empty($item['image']) && file_exists($item['image'])): ?>
-                                        <img src="/webbanhang/<?php echo $item['image']; ?>" class="checkout-item-img" alt="Product">
-                                    <?php else: ?>
-                                        <div class="checkout-item-img d-flex align-items-center justify-content-center bg-secondary text-muted">
-                                            <i class="fas fa-cubes"></i>
-                                        </div>
-                                    <?php endif; ?>
+        <!-- CỘT PHẢI: GIỎ HÀNG & ÁP DỤNG VOUCHER -->
+        <div class="col-md-5">
+            <!-- Tóm tắt đơn hàng -->
+            <div class="card bg-dark border-secondary p-4 rounded-3 shadow mb-4">
+                <h4 class="text-info mb-4"><i class="fa-solid fa-basket-shopping me-2"></i>Đơn hàng của bạn</h4>
+                <div class="mb-4">
+                    <?php 
+                        $total = 0;
+                        if (!empty($_SESSION['cart'])): 
+                            foreach ($_SESSION['cart'] as $id => $item): 
+                                $subtotal = $item['price'] * $item['quantity'];
+                                $total += $subtotal;
+                    ?>
+                                <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-25">
                                     <div>
-                                        <span class="d-block text-white fw-semibold text-truncate small" style="max-width: 160px;"><?php echo htmlspecialchars($item['name'], ENT_QUOTES, 'UTF-8'); ?></span>
-                                        <span class="text-white-50 small" style="font-size: 0.75rem;">Số lượng: <?php echo $item['quantity']; ?></span>
+                                        <h6 class="mb-0 fw-bold"><?php echo htmlspecialchars($item['name']); ?></h6>
+                                        <small class="text-muted">Số lượng: <?php echo $item['quantity']; ?></small>
                                     </div>
+                                    <span class="text-success fw-bold"><?php echo number_format($subtotal, 0, ',', '.'); ?> đ</span>
                                 </div>
-                                <span class="price-cyan small"><?php echo number_format($subTotal, 0, ',', '.'); ?> đ</span>
+                    <?php 
+                            endforeach;
+                        else:
+                    ?>
+                            <p class="text-muted text-center py-3">Giỏ hàng trống rỗng.</p>
+                    <?php endif; ?>
+                </div>
+
+                <!-- PHÂN HỆ VOUCHER (MỤC 2.4 BÁO CÁO MẪU) -->
+                <div class="border-top border-secondary pt-3 mb-4">
+                    <h6 class="text-warning mb-2"><i class="fa-solid fa-ticket me-2"></i>Áp dụng mã giảm giá</h6>
+                    <form action="/webbanhang/index.php?url=voucher/apply" method="POST" class="d-flex gap-2 mb-2">
+                        <input type="text" name="voucher_code" class="form-control form-control-sm bg-dark border-secondary text-white font-monospace" placeholder="Nhập mã giảm giá..." required>
+                        <button type="submit" class="btn btn-sm btn-info text-dark fw-bold px-3">Áp dụng</button>
+                    </form>
+
+                    <!-- Thông báo trạng thái voucher -->
+                    <?php if (isset($_SESSION['voucher_success'])): ?>
+                        <div class="alert alert-success bg-success bg-opacity-15 border-success text-success p-2 mb-0" style="font-size: 0.85rem;">
+                            <i class="fa-solid fa-circle-check me-1"></i> <?php echo $_SESSION['voucher_success']; unset($_SESSION['voucher_success']); ?>
+                        </div>
+                    <?php endif; ?>
+                    <?php if (isset($_SESSION['voucher_error'])): ?>
+                        <div class="alert alert-danger bg-danger bg-opacity-15 border-danger text-danger p-2 mb-0" style="font-size: 0.85rem;">
+                            <i class="fa-solid fa-circle-exclamation me-1"></i> <?php echo $_SESSION['voucher_error']; unset($_SESSION['voucher_error']); ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
+
+                <!-- Tính toán tổng hóa đơn sau khi áp dụng Voucher -->
+                <div class="border-top border-secondary pt-3">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-white-50">Tạm tính:</span>
+                        <span class="fw-semibold"><?php echo number_format($total, 0, ',', '.'); ?> đ</span>
+                    </div>
+
+                    <?php 
+                        $discount = 0;
+                        if (isset($_SESSION['applied_voucher'])): 
+                            $discountPercent = $_SESSION['applied_voucher']['discount'];
+                            $discount = ($total * $discountPercent) / 100;
+                            $total = $total - $discount;
+                    ?>
+                            <div class="d-flex justify-content-between mb-2 text-success">
+                                <span>Giảm giá (<?php echo $discountPercent; ?>%):</span>
+                                <span>- <?php echo number_format($discount, 0, ',', '.'); ?> đ</span>
                             </div>
-                        <?php endforeach; ?>
-                    </div>
+                    <?php endif; ?>
 
-                    <div class="mt-4 pt-2 border-top border-secondary">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="text-white-50 small">Tổng tiền hàng:</span>
-                            <span class="fw-semibold text-white small"><?php echo number_format($totalBill, 0, ',', '.'); ?> đ</span>
-                        </div>
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <span class="text-white-50 small">Phí giao hàng:</span>
-                            <span class="text-success small fw-bold">Miễn phí</span>
-                        </div>
-                        <div class="d-flex justify-content-between align-items-center border-top border-secondary pt-3">
-                            <span class="fw-bold text-white">Tổng cần trả:</span>
-                            <span class="fs-4 fw-800 text-warning" style="text-shadow: 0 0 10px rgba(241, 196, 15, 0.2);"><?php echo number_format($totalBill, 0, ',', '.'); ?> đ</span>
-                        </div>
-                    </div>
-
-                    <div class="mt-4">
-                        <a href="/webbanhang/index.php?url=product/cart" class="btn btn-outline-light btn-sm w-100 py-2">
-                            <i class="fas fa-chevron-left me-1"></i> Quay lại sửa giỏ hàng
-                        </a>
+                    <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top border-secondary">
+                        <span class="fs-5 fw-bold text-warning">Tổng thanh toán:</span>
+                        <span class="fs-4 fw-bold text-success"><?php echo number_format($total, 0, ',', '.'); ?> đ</span>
                     </div>
                 </div>
-            </div>
 
-        </div>
-    <?php else: ?>
-        <div class="card checkout-box border-0 shadow p-5 text-center my-4">
-            <div class="text-muted mb-3">
-                <i class="fas fa-exclamation-circle display-1 opacity-20 text-danger"></i>
-            </div>
-            <h4 class="fw-bold text-white">Không có sản phẩm nào để thanh toán</h4>
-            <p class="text-white-50 small">Hệ thống ghi nhận giỏ hàng của bạn đang rỗng, vui lòng quay lại trang chủ.</p>
-            <div class="mt-4">
-                <a href="/webbanhang/index.php?url=product" class="btn btn-primary px-5 py-2 rounded-3 text-decoration-none" style="background: linear-gradient(135deg, #3b82f6, #8b5cf6); border: none;">
-                    Quay về mua hàng
-                </a>
             </div>
         </div>
-    <?php endif; ?>
-
+    </div>
 </div>
 
-<?php include 'app/views/shares/footer.php'; ?>
+<?php include_once dirname(__DIR__) . '/shares/footer.php'; ?>

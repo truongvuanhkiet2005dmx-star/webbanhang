@@ -1,5 +1,6 @@
 <?php include 'app/views/shares/header.php'; ?>
 
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
 
 <style>
@@ -36,10 +37,11 @@
         background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
         box-shadow: 0 6px 20px rgba(37, 99, 235, 0.6);
         transform: translateY(-1px);
+        color: #ffffff;
     }
 </style>
 
-<div class="container animate__animated animate__zoomIn">
+<div class="container mt-4 mb-4 animate__animated animate__zoomIn">
     
     <div class="card success-box border-0 shadow-lg p-5 text-center">
         
